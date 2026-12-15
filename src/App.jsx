@@ -1,20 +1,24 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import {
   ArrowDown, ArrowDownRight, ArrowUpRight, BrainCircuit, BriefcaseBusiness,
-  Check, Code2, Database, ExternalLink, Github, GraduationCap,
-  Linkedin, Mail, MapPin, Menu, MessageCircle, Server, Sparkles, X,
+  Check, Code2, Copy, Database, Download, ExternalLink, Eye, Github, GraduationCap,
+  Linkedin, Mail, MapPin, Menu, MessageCircle, Phone, Server, Sparkles, X,
 } from 'lucide-react'
 
 const email = 'fkfiroz97@gmail.com'
 const github = 'https://github.com/Firoz9701'
 const linkedin = 'https://www.linkedin.com/in/firoz-khan-5245a3158'
+const cvPath = '/Firoz_Khan_Full_Stack_Developer_Resume.pdf'
+const emailHref = `mailto:${email}?subject=${encodeURIComponent('Portfolio inquiry — Firoz Khan')}&body=${encodeURIComponent('Hi Firoz,\n\nI came across your portfolio and would like to connect about an opportunity.\n\n')}`
 
 const navigation = [
+  ['Home', '#home'],
   ['About', '#about'],
   ['Skills', '#skills'],
   ['Projects', '#projects'],
   ['Experience', '#experience'],
+  ['Contact', '#contact'],
 ]
 
 const skillGroups = [
@@ -72,8 +76,62 @@ function SectionLabel({ children, index }) {
 
 function App() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [activeSection, setActiveSection] = useState('#home')
+  const [copyStatus, setCopyStatus] = useState('')
+  const [contactOpen, setContactOpen] = useState(false)
+  const contactPopoverRef = useRef(null)
+  const contactTriggerRef = useRef(null)
 
   const closeMenu = () => setMenuOpen(false)
+
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(email)
+      setCopyStatus('Email copied to clipboard.')
+    } catch {
+      setCopyStatus('Could not copy automatically. Select the email address to copy it.')
+    }
+  }
+
+  useEffect(() => {
+    const sections = navigation
+      .map(([, href]) => document.querySelector(href))
+      .filter(Boolean)
+
+    const observer = new IntersectionObserver((entries) => {
+      const currentSection = entries
+        .filter(entry => entry.isIntersecting)
+        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]
+
+      if (currentSection) setActiveSection(`#${currentSection.target.id}`)
+    }, { rootMargin: '-25% 0px -65% 0px' })
+
+    sections.forEach(section => observer.observe(section))
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    if (!contactOpen) return undefined
+
+    const handlePointerDown = (event) => {
+      if (!contactPopoverRef.current?.contains(event.target)) setContactOpen(false)
+    }
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setContactOpen(false)
+        contactTriggerRef.current?.focus()
+      }
+    }
+
+    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [contactOpen])
 
   return (
     <div className="site-shell">
@@ -86,12 +144,82 @@ function App() {
             fk<span>.</span>
           </a>
           <div className={`nav-links${menuOpen ? ' nav-links-open' : ''}`}>
-            {navigation.map(([label, href]) => (
-              <a key={href} href={href} onClick={closeMenu}>{label}</a>
-            ))}
-            <a className="nav-mobile-contact" href="#contact" onClick={closeMenu}>Get in touch <ArrowUpRight size={15} /></a>
+            {navigation.map(([label, href]) => {
+              const isActive = activeSection === href
+
+              return (
+                <a
+                  key={href}
+                  href={href}
+                  onClick={closeMenu}
+                  aria-current={isActive ? 'location' : undefined}
+                >
+                  {isActive && (
+                    <motion.span
+                      className="nav-active-pill"
+                      layoutId="active-nav-pill"
+                      transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="nav-link-label">{label}</span>
+                </a>
+              )
+            })}
           </div>
-          <a className="nav-contact" href="#contact">Let's talk <ArrowUpRight size={15} /></a>
+          <div className="nav-contact-wrap" ref={contactPopoverRef}>
+            <button
+              ref={contactTriggerRef}
+              className="nav-contact"
+              type="button"
+              onClick={() => setContactOpen(open => !open)}
+              aria-expanded={contactOpen}
+              aria-controls="contact-popover"
+              aria-label={contactOpen ? 'Close contact options' : 'Open contact options'}
+            >
+              Let's talk <MessageCircle size={15} />
+            </button>
+            {contactOpen && (
+              <motion.div
+                id="contact-popover"
+                className="contact-popover"
+                role="region"
+                initial={{ opacity: 0, y: -7, scale: .98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: .18, ease: 'easeOut' }}
+                aria-label="Contact options"
+              >
+                <p className="contact-popover-kicker">QUICK CONTACT</p>
+                <h2>Let’s connect.</h2>
+                <a className="contact-popover-option" href={emailHref}>
+                  <Mail size={16} />
+                  <span>Email me<small>{email}</small></span>
+                  <ArrowUpRight size={14} />
+                </a>
+                <a className="contact-popover-option" href={cvPath} target="_blank" rel="noopener noreferrer">
+                  <Eye size={16} />
+                  <span>View resume<small>Opens PDF in a new tab</small></span>
+                  <ArrowUpRight size={14} />
+                </a>
+                <button className="contact-popover-option" type="button" onClick={copyEmail}>
+                  <Copy size={16} />
+                  <span>{copyStatus === 'Email copied to clipboard.' ? 'Email copied' : 'Copy email'}<small>Use it in your preferred mail app</small></span>
+                  <ArrowUpRight size={14} />
+                </button>
+                <a className="contact-popover-option" href="tel:+918076417305">
+                  <Phone size={16} />
+                  <span>Call me<small>+91 80764 17305</small></span>
+                  <ArrowUpRight size={14} />
+                </a>
+                <a className="contact-popover-option" href={linkedin} target="_blank" rel="noreferrer">
+                  <Linkedin size={16} />
+                  <span>LinkedIn<small>Connect with me professionally</small></span>
+                  <ArrowUpRight size={14} />
+                </a>
+                <p className="popover-copy-status" role="status" aria-live="polite">{copyStatus}</p>
+              </motion.div>
+            )}
+          </div>
           <button
             className="menu-toggle"
             type="button"
@@ -117,7 +245,7 @@ function App() {
             </p>
             <div className="hero-actions">
               <a className="button button-primary" href="#projects">Explore my work <ArrowDownRight size={17} /></a>
-              <a className="button button-secondary" href={`mailto:${email}`}>Get in touch <ArrowUpRight size={16} /></a>
+              <a className="button button-secondary" href="#contact">Get in touch <ArrowUpRight size={16} /></a>
             </div>
             <div className="social-row">
               <a href={github} target="_blank" rel="noreferrer" aria-label="GitHub"><Github size={18} /></a>
@@ -310,12 +438,12 @@ function App() {
 
         <section className="contact section-wrap" id="contact">
           <div className="contact-inner">
-            <SectionLabel index="05">Have a role in mind?</SectionLabel>
-            <h2>Let’s make something<br /><em>meaningful.</em></h2>
-            <p>I'm open to Java full-stack and software development opportunities. Let's connect.</p>
-            <a className="button button-primary contact-button" href={`mailto:${email}`}><MessageCircle size={16} /> Start a conversation <ArrowUpRight size={16} /></a>
+            <SectionLabel index="05">Open to new opportunities</SectionLabel>
+            <h2>Hiring a Java<br /><em>full-stack developer?</em></h2>
+            <p>I’m open to Java backend and full-stack roles, bringing 3 years of professional experience building enterprise applications with Java, Spring Boot, and React.</p>
+            <a className="button button-primary contact-button" href={cvPath} download="Firoz_Khan_Full_Stack_Developer_Resume.pdf"><Download size={16} /> Download CV <ArrowDown size={16} /></a>
             <div className="contact-details">
-              <a href={`mailto:${email}`}><Mail size={15} /> {email}</a>
+              <a href={emailHref}><Mail size={15} /> {email}</a>
               <a href="tel:+918076417305">+91 80764 17305</a>
               <div className="contact-socials">
                 <a href={linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn"><Linkedin size={17} /></a>
