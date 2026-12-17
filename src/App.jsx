@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
-import { motion } from 'framer-motion'
+import { useEffect, useState } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
   ArrowDown, ArrowDownRight, ArrowUpRight, BrainCircuit, BriefcaseBusiness,
-  Check, Code2, Copy, Database, Download, ExternalLink, Eye, Github, GraduationCap,
-  Linkedin, Mail, MapPin, Menu, MessageCircle, Phone, Server, Sparkles, X,
+  Check, Code2, Database, Download, ExternalLink, Eye, Github, GraduationCap,
+  Linkedin, Mail, MapPin, Menu, Phone, Server, X,
 } from 'lucide-react'
 
 const email = 'fkfiroz97@gmail.com'
@@ -11,6 +11,7 @@ const github = 'https://github.com/Firoz9701'
 const linkedin = 'https://www.linkedin.com/in/firoz-khan-5245a3158'
 const cvPath = '/Firoz_Khan_Full_Stack_Developer_Resume.pdf'
 const emailHref = `mailto:${email}?subject=${encodeURIComponent('Portfolio inquiry — Firoz Khan')}&body=${encodeURIComponent('Hi Firoz,\n\nI came across your portfolio and would like to connect about an opportunity.\n\n')}`
+const heroRoles = ['JAVA FULL STACK DEVELOPER', 'SOFTWARE DEVELOPER', 'AI FULL STACK DEVELOPER']
 
 const navigation = [
   ['Home', '#home'],
@@ -21,11 +22,13 @@ const navigation = [
   ['Contact', '#contact'],
 ]
 
+const coreSkills = ['Java', 'Spring Boot', 'REST APIs', 'React', 'SQL']
+
 const skillGroups = [
-  { title: 'Backend', icon: Server, skills: ['Java', 'Spring Boot', 'Spring Security', 'Hibernate', 'Spring Data JPA', 'REST APIs', '.NET'] },
-  { title: 'Frontend', icon: Code2, skills: ['React.js', 'JavaScript', 'HTML5', 'CSS3', 'Bootstrap'] },
-  { title: 'Data & tools', icon: Database, skills: ['MySQL', 'SQL', 'C# (basic)', 'Git', 'Docker', 'Maven', 'Postman'] },
-  { title: 'AI exploration', icon: BrainCircuit, skills: ['Python', 'LLMs', 'Prompt engineering', 'RAG', 'LangChain', 'FAISS', 'AI agents', 'AI chatbots'] },
+  { title: 'Backend', icon: Server, skills: ['Spring Security', 'Hibernate', 'Spring Data JPA', 'Node.js', 'Express.js', '.NET'] },
+  { title: 'Frontend', icon: Code2, skills: ['JavaScript', 'HTML5', 'CSS3', 'Bootstrap', 'Tailwind CSS'] },
+  { title: 'Data & tools', icon: Database, skills: ['MySQL', 'MongoDB', 'C# (basic)', 'Git', 'Docker', 'Maven', 'Postman'] },
+  { title: 'Currently exploring', icon: BrainCircuit, isExploring: true, skills: ['Python', 'LLMs', 'Prompt engineering', 'RAG', 'LangChain', 'FAISS', 'AI agents', 'AI chatbots'] },
 ]
 
 const projects = [
@@ -77,21 +80,20 @@ function SectionLabel({ children, index }) {
 function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [activeSection, setActiveSection] = useState('#home')
-  const [copyStatus, setCopyStatus] = useState('')
-  const [contactOpen, setContactOpen] = useState(false)
-  const contactPopoverRef = useRef(null)
-  const contactTriggerRef = useRef(null)
+  const [heroRoleIndex, setHeroRoleIndex] = useState(0)
+  const prefersReducedMotion = useReducedMotion()
 
   const closeMenu = () => setMenuOpen(false)
 
-  const copyEmail = async () => {
-    try {
-      await navigator.clipboard.writeText(email)
-      setCopyStatus('Email copied to clipboard.')
-    } catch {
-      setCopyStatus('Could not copy automatically. Select the email address to copy it.')
-    }
-  }
+  useEffect(() => {
+    if (prefersReducedMotion !== false) return
+
+    const intervalId = window.setInterval(() => {
+      setHeroRoleIndex(index => (index + 1) % heroRoles.length)
+    }, 2800)
+
+    return () => window.clearInterval(intervalId)
+  }, [prefersReducedMotion])
 
   useEffect(() => {
     const sections = navigation
@@ -109,29 +111,6 @@ function App() {
     sections.forEach(section => observer.observe(section))
     return () => observer.disconnect()
   }, [])
-
-  useEffect(() => {
-    if (!contactOpen) return undefined
-
-    const handlePointerDown = (event) => {
-      if (!contactPopoverRef.current?.contains(event.target)) setContactOpen(false)
-    }
-
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        setContactOpen(false)
-        contactTriggerRef.current?.focus()
-      }
-    }
-
-    document.addEventListener('pointerdown', handlePointerDown)
-    document.addEventListener('keydown', handleKeyDown)
-
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown)
-      document.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [contactOpen])
 
   return (
     <div className="site-shell">
@@ -167,59 +146,9 @@ function App() {
               )
             })}
           </div>
-          <div className="nav-contact-wrap" ref={contactPopoverRef}>
-            <button
-              ref={contactTriggerRef}
-              className="nav-contact"
-              type="button"
-              onClick={() => setContactOpen(open => !open)}
-              aria-expanded={contactOpen}
-              aria-controls="contact-popover"
-              aria-label={contactOpen ? 'Close contact options' : 'Open contact options'}
-            >
-              Let's talk <MessageCircle size={15} />
-            </button>
-            {contactOpen && (
-              <motion.div
-                id="contact-popover"
-                className="contact-popover"
-                role="region"
-                initial={{ opacity: 0, y: -7, scale: .98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ duration: .18, ease: 'easeOut' }}
-                aria-label="Contact options"
-              >
-                <p className="contact-popover-kicker">QUICK CONTACT</p>
-                <h2>Let’s connect.</h2>
-                <a className="contact-popover-option" href={emailHref}>
-                  <Mail size={16} />
-                  <span>Email me<small>{email}</small></span>
-                  <ArrowUpRight size={14} />
-                </a>
-                <a className="contact-popover-option" href={cvPath} target="_blank" rel="noopener noreferrer">
-                  <Eye size={16} />
-                  <span>View resume<small>Opens PDF in a new tab</small></span>
-                  <ArrowUpRight size={14} />
-                </a>
-                <button className="contact-popover-option" type="button" onClick={copyEmail}>
-                  <Copy size={16} />
-                  <span>{copyStatus === 'Email copied to clipboard.' ? 'Email copied' : 'Copy email'}<small>Use it in your preferred mail app</small></span>
-                  <ArrowUpRight size={14} />
-                </button>
-                <a className="contact-popover-option" href="tel:+918076417305">
-                  <Phone size={16} />
-                  <span>Call me<small>+91 80764 17305</small></span>
-                  <ArrowUpRight size={14} />
-                </a>
-                <a className="contact-popover-option" href={linkedin} target="_blank" rel="noreferrer">
-                  <Linkedin size={16} />
-                  <span>LinkedIn<small>Connect with me professionally</small></span>
-                  <ArrowUpRight size={14} />
-                </a>
-                <p className="popover-copy-status" role="status" aria-live="polite">{copyStatus}</p>
-              </motion.div>
-            )}
-          </div>
+          <a className="nav-resume" href={cvPath} target="_blank" rel="noopener noreferrer">
+            My Resume <Eye size={16} />
+          </a>
           <button
             className="menu-toggle"
             type="button"
@@ -236,7 +165,22 @@ function App() {
         <section className="hero section-wrap" id="home">
           <motion.div className="hero-copy" initial="hidden" animate="visible" variants={reveal}>
             <div className="availability"><span /> Open to software development opportunities</div>
-            <p className="hero-intro">JAVA FULL STACK DEVELOPER <span>·</span> NEW DELHI, INDIA</p>
+            <p className="hero-intro" aria-label="Software developer, Java full stack developer, and AI full stack developer">
+              <span className="hero-role-slot" aria-hidden="true">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span
+                    className="hero-role"
+                    key={heroRoles[heroRoleIndex]}
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 7 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={prefersReducedMotion ? undefined : { opacity: 0, y: -7 }}
+                    transition={{ duration: prefersReducedMotion ? 0 : 0.22, ease: 'easeOut' }}
+                  >
+                    {heroRoles[heroRoleIndex]}
+                  </motion.span>
+                </AnimatePresence>
+              </span>
+            </p>
             <h1>Building useful<br />software, <em>thoughtfully.</em></h1>
             <p className="hero-description">
               I'm Firoz Khan — a Java full stack developer with 3 years of experience building
@@ -245,7 +189,7 @@ function App() {
             </p>
             <div className="hero-actions">
               <a className="button button-primary" href="#projects">Explore my work <ArrowDownRight size={17} /></a>
-              <a className="button button-secondary" href="#contact">Get in touch <ArrowUpRight size={16} /></a>
+              <a className="button button-secondary" href="#contact">Get in touch <ArrowDownRight size={16} /></a>
             </div>
             <div className="social-row">
               <a href={github} target="_blank" rel="noreferrer" aria-label="GitHub"><Github size={18} /></a>
@@ -262,38 +206,16 @@ function App() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.12 }}
           >
-            <div className="orbit orbit-one" />
-            <div className="orbit orbit-two" />
-            <div className="code-card">
-              <div className="code-card-top">
-                <div className="window-dots"><i /><i /><i /></div>
-                <span>about-me.java</span>
-                <span className="code-live"><span /> available</span>
-              </div>
-              <div className="code-content" aria-label="A short Java developer profile">
-                <p><span className="code-muted">01</span> <b className="code-purple">public class</b> <b className="code-blue">Developer</b> {'{'}</p>
-                <p><span className="code-muted">02</span> &nbsp; <b className="code-purple">String</b> name = <b className="code-green">"Firoz Khan"</b>;</p>
-                <p><span className="code-muted">03</span> &nbsp; <b className="code-purple">String</b> role = <b className="code-green">"Java full stack"</b>;</p>
-                <p className="code-blank"><span className="code-muted">04</span></p>
-                <p><span className="code-muted">05</span> &nbsp; <b className="code-purple">String[]</b> toolkit = {'{'}</p>
-                <p><span className="code-muted">06</span> &nbsp; &nbsp; <b className="code-green">"Spring Boot"</b>,</p>
-                <p><span className="code-muted">07</span> &nbsp; &nbsp; <b className="code-green">"React.js"</b>,</p>
-                <p><span className="code-muted">08</span> &nbsp; &nbsp; <b className="code-green">"Generative AI"</b></p>
-                <p><span className="code-muted">09</span> &nbsp; {'};'}</p>
-                <p className="code-blank"><span className="code-muted">10</span></p>
-                <p><span className="code-muted">11</span> &nbsp; <b className="code-muted">// Turning ideas into useful software.</b></p>
-                <p><span className="code-muted">12</span> {'}'}</p>
-              </div>
-              <div className="code-card-foot">
-                <div><span className="foot-number">03</span><span>years at IBM</span></div>
-                <div><span className="foot-number">Java</span><span>primary stack</span></div>
-              </div>
-            </div>
-            <div className="float-note note-ai"><Sparkles size={15} /> Learning by building</div>
-            <div className="float-note note-stack"><span className="stack-dot" /> Full stack developer</div>
+            <figure className="hero-portrait">
+              <img src="/firoz-khan-professional.jpg" alt="Firoz Khan, Java full stack developer" />
+              <div className="portrait-shade" aria-hidden="true" />
+              <figcaption>
+                <span>JAVA FULL STACK DEVELOPER</span>
+                <strong>Firoz Khan</strong>
+              </figcaption>
+            </figure>
             <span className="hero-index">01 — 05</span>
           </motion.div>
-          <a className="scroll-cue" href="#about"><ArrowDown size={14} /> SCROLL TO EXPLORE</a>
         </section>
 
         <section className="about section-wrap section-border" id="about">
@@ -305,9 +227,18 @@ function App() {
               <p>Today, I bring that foundation to full-stack projects of my own. I'm deepening my skills in secure APIs and exploring how LLMs and retrieval-augmented generation can make software more helpful.</p>
             </div>
             <div className="about-facts">
-              <div><BriefcaseBusiness size={18} /><span>3 years</span><small>IBM · Software Developer</small></div>
-              <div><GraduationCap size={19} /><span>PGCP-AC</span><small>CDAC · Advanced Computing</small></div>
-              <div><MapPin size={18} /><span>New Delhi</span><small>India · Open to opportunities</small></div>
+              <div>
+                <BriefcaseBusiness size={17} />
+                <div className="about-fact-copy"><span>3 years</span><small>IBM · Software Developer</small></div>
+              </div>
+              <div>
+                <GraduationCap size={17} />
+                <div className="about-fact-copy"><span>B.Tech</span><small>Sharda University · Computer Science Engineering</small></div>
+              </div>
+              <div>
+                <GraduationCap size={17} />
+                <div className="about-fact-copy"><span>PGCP-AC</span><small>Post Graduate Certificate Programme in Advanced Computing · CDAC, Delhi</small></div>
+              </div>
             </div>
           </div>
         </section>
@@ -316,23 +247,47 @@ function App() {
           <div className="section-aside"><SectionLabel index="02">My toolkit</SectionLabel></div>
           <div className="section-main">
             <div className="section-heading">
-              <h2>Tools of the trade.</h2>
-              <p>A practical toolkit for building across the stack, with AI technologies I'm actively exploring.</p>
+              <h2>A focused full-stack toolkit.</h2>
+              <p>Core skills up front, supported by project experience and technologies I'm exploring.</p>
             </div>
-            <div className="skills-grid">
-              {skillGroups.map(({ title, icon: Icon, skills: items }, index) => (
-                <motion.article
-                  className="skill-card"
-                  key={title}
-                  initial="hidden"
-                  whileInView="visible"
-                  viewport={{ once: true, amount: 0.25 }}
-                  variants={{ ...reveal, visible: { ...reveal.visible, transition: { ...reveal.visible.transition, delay: index * 0.07 } } }}
-                >
-                  <div className="skill-title"><span><Icon size={17} /></span><h3>{title}</h3></div>
-                  <div className="skill-tags">{items.map(skill => <span key={skill}>{skill}</span>)}</div>
-                </motion.article>
-              ))}
+            <div className="skills-layout">
+              <motion.article
+                className="core-stack-card"
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true, amount: 0.25 }}
+                variants={reveal}
+              >
+                <div className="core-stack-heading">
+                  <div>
+                    <span className="core-stack-label">CORE STACK</span>
+                    <h3>Building across the stack.</h3>
+                  </div>
+                  <Code2 size={21} aria-hidden="true" />
+                </div>
+                <div className="core-stack-tags">
+                  {coreSkills.map(skill => <span key={skill}>{skill}</span>)}
+                </div>
+                <div className="core-stack-evidence">
+                  <a href="#experience"><BriefcaseBusiness size={15} /> 3 years building enterprise software at IBM <ArrowUpRight size={13} /></a>
+                  <a href="#projects">See these skills in my projects <ArrowUpRight size={13} /></a>
+                </div>
+              </motion.article>
+              <div className="skills-grid">
+                {skillGroups.map(({ title, icon: Icon, skills: items, isExploring }, index) => (
+                  <motion.article
+                    className={`skill-card${isExploring ? ' skill-card-exploring' : ''}`}
+                    key={title}
+                    initial="hidden"
+                    whileInView="visible"
+                    viewport={{ once: true, amount: 0.25 }}
+                    variants={{ ...reveal, visible: { ...reveal.visible, transition: { ...reveal.visible.transition, delay: index * 0.07 } } }}
+                  >
+                    <div className="skill-title"><span><Icon size={17} /></span><h3>{title}</h3></div>
+                    <div className="skill-tags">{items.map(skill => <span key={skill}>{skill}</span>)}</div>
+                  </motion.article>
+                ))}
+              </div>
             </div>
           </div>
         </section>
@@ -441,13 +396,13 @@ function App() {
             <SectionLabel index="05">Open to new opportunities</SectionLabel>
             <h2>Hiring a Java<br /><em>full-stack developer?</em></h2>
             <p>I’m open to Java backend and full-stack roles, bringing 3 years of professional experience building enterprise applications with Java, Spring Boot, and React.</p>
-            <a className="button button-primary contact-button" href={cvPath} download="Firoz_Khan_Full_Stack_Developer_Resume.pdf"><Download size={16} /> Download CV <ArrowDown size={16} /></a>
+            <a className="button button-primary contact-button" href={cvPath} download="Firoz_Khan_Full_Stack_Developer_Resume.pdf"><Download size={16} /> My Resume <ArrowDown size={16} /></a>
             <div className="contact-details">
               <a href={emailHref}><Mail size={15} /> {email}</a>
-              <a href="tel:+918076417305">+91 80764 17305</a>
+              <a href="tel:+918076417305"><Phone size={15} /> +91 80764 17305</a>
               <div className="contact-socials">
-                <a href={linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn"><Linkedin size={17} /></a>
-                <a href={github} target="_blank" rel="noreferrer" aria-label="GitHub"><Github size={17} /></a>
+                <a href={linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn"><Linkedin size={22} /></a>
+                <a href={github} target="_blank" rel="noreferrer" aria-label="GitHub"><Github size={22} /></a>
               </div>
             </div>
           </div>
